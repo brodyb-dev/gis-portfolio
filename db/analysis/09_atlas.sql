@@ -1,4 +1,4 @@
--- 09 - Atlas coverage for the QGIS map book "Substations in the Floodplain" (scripts/qgis/build_atlas.py).
+-- 09 - Atlas coverage for the QGIS map book "Substations and FEMA Flood Zones" (scripts/qgis/build_atlas.py).
 --
 -- Reads (never writes) analysis.substation_pts, analysis.flood_pieces, analysis.flood_drive_edges,
 -- core.substations, core.flood_zones, core.flood_levees and core.study_boundary, so it runs after

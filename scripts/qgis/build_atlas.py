@@ -1,4 +1,4 @@
-"""Build the QGIS Print Layout + Atlas map book "Substations in the Floodplain" and export it as one PDF.
+"""Build the QGIS Print Layout + Atlas map book "Substations and FEMA Flood Zones" and export it as one PDF.
 
 The book (Tabloid 17 x 11 in, landscape; design notes in docs/qgis-atlas.md):
   page 1        cover: hero map and three headline numbers
@@ -54,7 +54,7 @@ OUT_PDF = REPO / 'web' / 'public' / 'docs' / 'substation-floodplain-atlas.pdf'
 THUMB_DIR = REPO / 'web' / 'public' / 'img' / 'atlas'
 PROJECT_FILE = REPO / 'scripts' / 'qgis' / 'atlas.qgz'
 TEMPLATE_FILE = REPO / 'scripts' / 'qgis' / 'atlas_page.qpt'
-NORTH_ARROW = REPO / 'scripts' / 'qgis' / 'styles' / 'north_arrow.svg'
+NORTH_ARROW = REPO / 'scripts' / 'qgis' / 'styles' / 'north_arrow_clean.svg'   # same arrow as the other print maps
 SCRATCH = Path(os.environ.get('TEMP', REPO / 'logs')) / 'atlas-build'
 
 PAGE_W, PAGE_H = 17.0, 11.0      # inches, Tabloid landscape
@@ -70,7 +70,21 @@ COVER_FOCUS = (-90.255, 38.805)  # lon/lat that sits in the middle of the map ar
 INDEX_SCALE = 250000
 INSET_SCALE = 750000
 
-TITLE_SERIES = 'SUBSTATIONS IN THE FLOODPLAIN · ST. LOUIS CITY AND COUNTY'
+TITLE_SERIES = 'SUBSTATIONS AND FEMA FLOOD ZONES · ST. LOUIS CITY AND COUNTY'
+AUTHOR = 'Brody G.'
+BYLINE = 'Prepared by Brody G. · QGIS 3.44.15 LTR · github.com/brodyb-dev'
+# House style shared with the other print maps: a 1.6 mm navy rule over the title column,
+# a navy bold caps kicker and a near-black title.
+NAVY = '#1F324D'
+TITLE_INK = '#14171A'
+BAR_H = 1.6 / 25.4   # inches
+
+
+def masthead(layout, x, y, w, kicker, page=0, kicker_w=None):
+    """Navy rule at (x, y) across `w`, then the navy bold caps kicker under it. Returns the next free y."""
+    add_box(layout, (x, y, w, BAR_H), NAVY, page=page)
+    add_label(layout, kicker, (x, y + 0.12, kicker_w or w, 0.2), L.text_format(7.5, NAVY, 'bold'), page=page)
+    return y + 0.34
 DISCLAIMER = 'Screening from public data, not for engineering, regulatory or emergency use.'
 
 
@@ -159,6 +173,12 @@ def add_map(layout, box, layers, item_id, page=0, background=L.OUTSIDE):
     place(m, *box, page=page)
     neatline(m)
     return m
+
+
+def exact_count(layer):
+    """Feature count by iterating. PostGIS layers use estimated metadata, so featureCount() can be a
+    stale table-statistics estimate right after atlas_data.py rebuilds the coverage table."""
+    return sum(1 for _ in layer.getFeatures())
 
 
 def lonlat_to_crs(lon, lat):
@@ -377,16 +397,17 @@ def fact_rows():
 
 
 def credits_text(facts):
-    """Six short credit lines, the disclaimer last and short so the page number fits beside it."""
+    """Seven short credit lines; the byline last and short so the page number fits beside it."""
     return '\n'.join([
         f'Flood zones, floodway, levees: FEMA NFHL, retrieved {atlas_data.NFHL_ZONES_PULLED} '
         f'(levees {atlas_data.NFHL_LEVEES_PULLED}).',
         f'Power, roads, rail: © OpenStreetMap contributors, ODbL (Geofabrik extract, {osm_date_text(facts)}).',
         f'Buildings: Overture Maps Foundation, ODbL (release {atlas_data.OVERTURE_RELEASE}). '
         f'Water: USGS NHD ({atlas_data.NHD_PULLED}).',
-        f'Elevation: USGS 3DEP 1/3 arc-second DEM ({atlas_data.DEM_PULLED}); hillshade, contours derived.',
+        f'Elevation: USGS 3DEP 10 m DEM, resampled by the service from 1 m lidar ({atlas_data.DEM_PULLED}).',
         f'Boundaries: US Census TIGER/Line {atlas_data.TIGER_YEAR}. NAD83 / Missouri East (EPSG:26996), NAVD 88.',
         DISCLAIMER,
+        BYLINE,
     ])
 
 
@@ -445,10 +466,10 @@ def build_atlas_layout(project, coverage, main_layers, inset_layers, facts):
     add_label(layout, 'A′', (11.02, 8.17, 0.3, 0.17), end_fmt, halign=Qt.AlignmentFlag.AlignRight)
 
     # Title block.
-    add_label(layout, TITLE_SERIES, (11.60, 0.42, 4.1, 0.2), L.text_format(8, L.TEXT_SOFT, 'semibold', tracking_pct=6))
-    add_label(layout, '[% "map_no" %] / [% @atlas_totalfeatures %]', (15.6, 0.34, 1.0, 0.42),
-              L.text_format(22, L.INK, 'semibold'), halign=Qt.AlignmentFlag.AlignRight)
-    add_label(layout, '[% "title" %]', (11.60, 0.74, 5.0, 0.40), L.text_format(20, L.INK, 'bold'))
+    masthead(layout, 11.60, 0.40, 5.00, TITLE_SERIES, kicker_w=4.2)
+    add_label(layout, '[% "map_no" %] / [% @atlas_totalfeatures %]', (15.6, 0.49, 1.0, 0.26),
+              L.text_format(15, L.INK, 'semibold'), halign=Qt.AlignmentFlag.AlignRight)
+    add_label(layout, '[% "title" %]', (11.60, 0.76, 5.0, 0.40), L.text_format(20, TITLE_INK, 'bold'))
     add_label(layout, '[% "subtitle" %]', (11.60, 1.15, 5.0, 0.36), L.text_format(9.5, L.TEXT))
     add_label(layout, '[% "name_note" %]', (11.60, 1.36, 5.0, 0.18), L.text_format(8, L.TEXT_SOFT, italic=True))
     chip = add_box(layout, (11.60, 1.62, 3.0, 0.28), L.FLOOD_DARK['100-yr'], radius_in=0.06)
@@ -494,6 +515,61 @@ def aggregate(layer_id, filter_expr=None):
     return f"[% aggregate('{layer_id}', 'count', \"sub_id\"{f}) %]"
 
 
+def cover_legend(layout, hero, cover_layers, box):
+    """Small legend for the cover map: flood zones, levees, transmission lines and the sheet discs."""
+    legend = QgsLayoutItemLegend(layout)
+    legend.setId('cover legend')
+    legend.setLinkedMap(hero)
+    legend.setAutoUpdateModel(False)
+    root = legend.model().rootGroup()
+    root.clear()
+    by_name = {lyr.name(): lyr for lyr in cover_layers}
+    titles = {'Flood zones (cover)': 'FEMA flood zones', 'Levees and floodwalls': 'Levees',
+              'Power lines': 'Power lines (OSM)'}
+    nodes = {}
+    for name, title in titles.items():
+        nodes[name] = root.addLayer(by_name[name])
+        nodes[name].setCustomProperty('legend/title-label', title)
+    nodes['Levees and floodwalls'].setCustomProperty('legend/column-break', '1')
+    for node in nodes.values():
+        legend.model().refreshLayerLegend(node)
+    legend.setLegendFilterByMapEnabled(True)   # only the classes the cover draws (138 and 345 kV)
+    legend.setTitle('')
+    legend.setColumnCount(2)
+    legend.setSplitLayer(False)
+    legend.setEqualColumnWidth(False)
+    legend.setSymbolWidth(0.30 * 25.4)
+    legend.setSymbolHeight(0.13 * 25.4)
+    legend.setResizeToContents(True)
+    legend.setBoxSpace(0)
+    legend.setColumnSpace(6)
+    for kind in (QgsLegendStyle.Style.Group, QgsLegendStyle.Style.Subgroup):
+        style = legend.style(kind)
+        style.setTextFormat(L.text_format(8, L.INK, 'semibold'))
+        style.setMargin(QgsLegendStyle.Side.Top, 1.2)
+        legend.setStyle(kind, style)
+    style = legend.style(QgsLegendStyle.Style.SymbolLabel)
+    style.setTextFormat(L.text_format(7.5, L.TEXT))
+    legend.setStyle(QgsLegendStyle.Style.SymbolLabel, style)
+    style = legend.style(QgsLegendStyle.Style.Symbol)
+    style.setMargin(QgsLegendStyle.Side.Top, 0.8)
+    legend.setStyle(QgsLegendStyle.Style.Symbol, style)
+    legend.setFrameEnabled(False)
+    legend.setBackgroundEnabled(False)
+    layout.addLayoutItem(legend)
+    place(legend, *box)
+    # The numbered discs: one hand-made row (the displacement renderer's own legend lists the classes).
+    x, y, w, h = box
+    disc = QgsLayoutItemShape(layout)
+    disc.setShapeType(QgsLayoutItemShape.Shape.Ellipse)
+    disc.setSymbol(QgsFillSymbol([L.fill(L.FLOOD_DARK['100-yr'], outline='#ffffff', outline_pt=0.6)]))
+    layout.addLayoutItem(disc)
+    place(disc, x + 0.07, y + h - 0.17, 0.16, 0.16)
+    add_label(layout, 'Substation, numbered by map sheet', (x + 0.40, y + h - 0.175, w - 0.4, 0.17),
+              L.text_format(7.5, L.TEXT), valign=Qt.AlignmentFlag.AlignVCenter)
+    return legend
+
+
 def build_cover_index_layout(project, coverage, cover_layers, index_layers, facts):
     """Page 1 cover and page 2 index of sheets."""
     layout = new_layout(project, 'Cover and index', 2)
@@ -510,9 +586,9 @@ def build_cover_index_layout(project, coverage, cover_layers, index_layers, fact
     panel = add_box(layout, (0, 0, panel_w, PAGE_H), '#ffffff', 0.92)
     hero.addLabelBlockingItem(panel)        # river names land on the visible map, not under the panel
     x, w = 0.6, panel_w - 1.0
-    add_label(layout, TITLE_SERIES.split(' · ')[1], (x, 0.8, w, 0.25),
-              L.text_format(9, L.TEXT_SOFT, 'semibold', tracking_pct=6))
-    add_label(layout, 'Substations in the Floodplain', (x, 1.15, w, 1.5), L.text_format(40, L.INK, 'bold'))
+    add_box(layout, (x, 0.62, w, BAR_H), NAVY)
+    add_label(layout, TITLE_SERIES.split(' · ')[1], (x, 0.8, w, 0.25), L.text_format(9, NAVY, 'bold'))
+    add_label(layout, 'Substations and\nFEMA Flood Zones', (x, 1.15, w, 1.5), L.text_format(36, TITLE_INK, 'bold'))
     add_label(layout, 'St. Louis City and County, Missouri', (x, 2.75, w, 0.35), L.text_format(16, L.TEXT))
     add_label(layout, 'A map book of the electric substations that touch a FEMA flood zone: the '
                       '100-year floodplain, the 500-year floodplain, or ground behind a levee.',
@@ -531,8 +607,9 @@ def build_cover_index_layout(project, coverage, cover_layers, index_layers, fact
     add_label(layout, 'One sheet per substation: map at 1:12,000 or 1:24,000, elevation profile from the '
                       'flood zone toward dry ground, and the facts behind the finding. Prints on 11 × 17 in.',
               (x, 7.6, w, 0.7), L.text_format(9, L.TEXT))
+    cover_legend(layout, hero, cover_layers, (x, 8.25, w, 1.08))
     add_label(layout, f'Edition 1 · December 2026 · {aggregate(lid)} map sheets\n'
-                      f'Gateway Atlas · {SITE_URL}\n{DISCLAIMER}',
+                      f'Gateway Atlas · {AUTHOR} · {SITE_URL}\n{DISCLAIMER}',
               (x, 9.65, w, 0.75), L.text_format(7.5, L.TEXT_SOFT))
     # Map credit on its own white strip, lower right, so it never sits on the map's linework.
     credit_w = 7.6
@@ -547,19 +624,19 @@ def build_cover_index_layout(project, coverage, cover_layers, index_layers, fact
     index_map = add_map(layout, (0.40, 0.40, 10.60, 10.20), index_layers, 'index map', page=1)
     centre_map(index_map, county_centre(index_layers[0]), INDEX_SCALE)
     north_arrow(layout, index_map, (0.6, 0.6, 0.35, 0.56), page=1)
-    add_box(layout, (0.55, 9.45, 4.2, 1.0), '#ffffff', 0.9, page=1)
-    scale_bar(layout, index_map, (0.7, 9.52, 3.5, 0.24), Qgis.DistanceUnit.Miles, 'mi', '1', 5, page=1)
-    add_label(layout, f'1:{INDEX_SCALE:,} · NAD83 / Missouri East (EPSG:26996)', (0.7, 9.80, 3.9, 0.16),
+    add_box(layout, (0.55, 9.30, 4.2, 1.15), '#ffffff', 0.9, page=1)
+    scale_bar(layout, index_map, (0.7, 9.37, 3.5, 0.24), Qgis.DistanceUnit.Miles, 'mi', '1', 5, page=1)
+    add_label(layout, f'1:{INDEX_SCALE:,} · NAD83 / Missouri East (EPSG:26996)', (0.7, 9.65, 3.9, 0.16),
               L.text_format(7, L.TEXT, 'semibold'), page=1)
     add_label(layout, 'Rectangles: the main-map extent of each sheet. Discs: map number, colored by zone.\n'
                       'Fills: 100-year (blue), 500-year (amber), behind a levee (lavender).',
-              (0.7, 10.0, 4.0, 0.4), L.text_format(7, L.TEXT_SOFT), page=1)
+              (0.7, 9.85, 4.0, 0.4), L.text_format(7, L.TEXT_SOFT), page=1)
+    add_label(layout, BYLINE, (0.7, 10.22, 4.0, 0.16), L.text_format(7, L.TEXT_SOFT), page=1)
 
     x0, w = 11.25, 5.35
-    add_label(layout, 'INDEX OF MAP SHEETS', (x0, 0.42, w, 0.2), L.text_format(8, L.TEXT_SOFT, 'semibold', tracking_pct=6),
-              page=1)
-    add_label(layout, 'Sheets in order of flood severity, then north to south', (x0, 0.64, w, 0.3),
-              L.text_format(13, L.INK, 'bold'), page=1)
+    masthead(layout, x0, 0.40, w, 'INDEX OF MAP SHEETS', page=1)
+    add_label(layout, 'Sheets in order of flood severity, then north to south', (x0, 0.76, w, 0.3),
+              L.text_format(13, TITLE_INK, 'bold'), page=1)
     # Section key: one chip per section, with its map-number range read from the coverage layer.
     sections = [('100-yr', 'A · 100-YEAR'), ('500-yr', 'B · 500-YEAR ONLY'), ('levee', 'C · BEHIND A LEVEE')]
     x = x0
@@ -643,8 +720,8 @@ def build_notes_layout(project, facts, total_pages):
     """Page 36: method notes, sources with dates and licenses, limitations."""
     layout = new_layout(project, 'Notes and sources', 1)
     f = facts
-    add_label(layout, TITLE_SERIES, (0.6, 0.5, 10, 0.2), L.text_format(8, L.TEXT_SOFT, 'semibold', tracking_pct=6))
-    add_label(layout, 'Notes and sources', (0.6, 0.75, 10, 0.5), L.text_format(24, L.INK, 'bold'))
+    masthead(layout, 0.6, 0.40, 15.8, TITLE_SERIES)
+    add_label(layout, 'Notes and sources', (0.6, 0.80, 10, 0.5), L.text_format(24, TITLE_INK, 'bold'))
     method = [
         ('Which zone counts.', 'FEMA National Flood Hazard Layer zones: 100-year = A, AE, AH, AO (1% annual '
          'chance); 500-year = shaded X (0.2%); "behind a levee" = Zone X, area with reduced flood risk due to '
@@ -663,7 +740,7 @@ def build_notes_layout(project, facts, total_pages):
          f'network. {f["severed"]} of {f["n100"]} substations in the 100-year zone lose access; '
          f'{f["subs_dry_isolated"]} dry substations are cut off by flooded approach roads '
          f'({f["dry_isolated_in_atlas"]} of them is in this book, in the 500-year zone).'),
-        ('Terrain.', 'USGS 3DEP 1/3 arc-second (10 m) DEM, heights converted to feet (× 3.28084) in the profile '
+        ('Terrain.', 'USGS 3DEP 10 m DEM (resampled by the USGS service from 1 m bare-earth lidar), heights converted to feet (× 3.28084) in the profile '
          'chart. Hillshade (multidirectional) and 10 ft contours (index every 50 ft) are derived from it. A 10 m '
          'DEM can miss a thin floodwall crest, so the triangle marker on the profile, not the terrain line, shows '
          'where the line crosses a levee or floodwall.'),
@@ -685,7 +762,8 @@ def build_notes_layout(project, facts, total_pages):
         f'{atlas_data.NFHL_LEVEES_PULLED}. hazards.fema.gov/arcgis/rest/services/public/NFHL. Public domain.',
         f'OpenStreetMap power, roads and rail, Geofabrik Missouri extract of {osm} (download.geofabrik.de). '
         '© OpenStreetMap contributors, Open Database License (ODbL) 1.0.',
-        f'USGS 3D Elevation Program (3DEP) 1/3 arc-second DEM, retrieved {atlas_data.DEM_PULLED}. Public domain.',
+        f'USGS 3D Elevation Program (3DEP) 10 m DEM, resampled by the 3DEPElevation service from 1 m lidar, '
+        f'retrieved {atlas_data.DEM_PULLED}. Public domain.',
         f'USGS National Hydrography Dataset (NHD), downloaded {atlas_data.NHD_PULLED}. Public domain.',
         f'Overture Maps Foundation buildings, release {atlas_data.OVERTURE_RELEASE} (ODbL). '
         f'US Census Bureau TIGER/Line {atlas_data.TIGER_YEAR} county boundaries. Public domain.',
@@ -704,9 +782,9 @@ def build_notes_layout(project, facts, total_pages):
     add_label(layout, 'How it was made', (9.0, 6.55, 7.4, 0.25), L.text_format(9.5, L.INK, 'semibold'))
     add_label(layout, 'PostGIS analysis (db/analysis/09_atlas.sql) and a QGIS 3.44 Print Layout with an Atlas, '
                       'built by a Python script (scripts/qgis/build_atlas.py). Every number in this book is listed '
-                      f'in docs/atlas-facts.md. Fonts: Segoe UI. Project: {SITE_URL}',
+                      f'in docs/atlas-facts.md. Fonts: Segoe UI and Georgia. Project: {SITE_URL}',
               (9.0, 6.82, 7.4, 0.9), L.text_format(9, L.TEXT))
-    add_label(layout, f'NAD83 / Missouri East (EPSG:26996), NAVD 88 · {DISCLAIMER}', (0.6, 10.35, 12, 0.2),
+    add_label(layout, f'NAD83 / Missouri East (EPSG:26996), NAVD 88 · {DISCLAIMER}\n{BYLINE}', (0.6, 10.20, 12, 0.35),
               L.text_format(7, L.TEXT_SOFT))
     add_label(layout, f'Page {total_pages} of {total_pages}', (14.6, 10.35, 1.8, 0.2), L.text_format(8, L.TEXT),
               halign=Qt.AlignmentFlag.AlignRight)
@@ -731,10 +809,10 @@ def build_project(facts):
     project = QgsProject.instance()
     project.clear()
     project.setCrs(CRS)
-    project.setTitle('Substations in the Floodplain: St. Louis City and County (atlas map book)')
+    project.setTitle('Substations and FEMA Flood Zones: St. Louis City and County (atlas map book)')
     md = project.metadata()
-    md.setTitle('Substations in the Floodplain: St. Louis City and County')
-    md.setAuthor('Gateway Atlas')
+    md.setTitle('Substations and FEMA Flood Zones: St. Louis City and County')
+    md.setAuthor(AUTHOR)
     md.setAbstract('QGIS atlas map book of the electric substations that touch a FEMA flood zone. '
                    + DISCLAIMER)
     md.setKeywords({'gis': ['flood', 'FEMA NFHL', 'substations', 'St. Louis', 'QGIS atlas', 'map book']})
@@ -762,7 +840,7 @@ def build_project(facts):
 
     atlas_layout = build_atlas_layout(project, coverage, main_layers, inset_layers, facts)
     cover_layout = build_cover_index_layout(project, coverage, cover_layers, index_layers, facts)
-    total_pages = coverage.featureCount() + 3
+    total_pages = exact_count(coverage) + 3
     notes_layout = build_notes_layout(project, facts, total_pages)
     return project, coverage, cover_layout, atlas_layout, notes_layout
 
@@ -806,7 +884,7 @@ def save_project(project, atlas_layout):
     project.setFilePathStorage(Qgis.FilePathType.Relative)
     if not project.write(str(PROJECT_FILE)):
         sys.exit(f'Could not save {PROJECT_FILE}')
-    strip_save_user(PROJECT_FILE, author='Gateway Atlas')  # keep the author set above
+    strip_save_user(PROJECT_FILE, author=AUTHOR)  # keep the author set above
     check_no_secrets(PROJECT_FILE)
     context = QgsReadWriteContext()
     context.setPathResolver(QgsPathResolver(str(TEMPLATE_FILE)))
@@ -993,10 +1071,10 @@ def main():
     overflow, lowest = check_legends(atlas_layout)    # all 33 pages, before any filter
     if overflow:
         sys.exit('Legend does not fit:\n  ' + '\n  '.join(overflow))
-    print(f'Legend fits on all {coverage.featureCount()} atlas pages '
+    print(f'Legend fits on all {exact_count(coverage)} atlas pages '
           f'(lowest edge {lowest:.2f} in, limit {LEGEND_BOTTOM_IN} in)')
 
-    total = coverage.featureCount() + 3
+    total = exact_count(coverage) + 3
     if args.maps:
         atlas_layout.atlas().setFilterFeatures(True)
         atlas_layout.atlas().setFilterExpression(f'"map_no" IN ({args.maps})')

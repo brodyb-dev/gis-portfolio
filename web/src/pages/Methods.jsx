@@ -44,7 +44,7 @@ const SOURCES = [
   ['Levees and floodwalls', 'FEMA National Flood Hazard Layer (map service, layer 23, S_Levee)', 'Public domain', DATE_CONTEXT, 'etl/12_flood_context.py'],
   ['Combined-sewer basin', 'Missouri DNR WASTE_CSO_AREAS (Metropolitan St. Louis Sewer District boundary)', 'Public domain', DATE_CONTEXT, 'etl/12_flood_context.py'],
   ['Urban drainage screening', 'USGS 3DEP Elevation ImageServer (1 m bare-earth LiDAR resampled to 15 m; Priority-Flood + D8)', 'Public domain', DATE_CONTEXT, 'etl/12_flood_context.py'],
-  ['Terrain: hillshade and atlas elevation profiles', 'USGS 3DEP 1/3 arc-second (10 m) DEM (Elevation ImageServer)', 'Public domain', DATE_DEM, 'scripts/qgis/fetch_county_dem.py'],
+  ['Terrain: hillshade and atlas elevation profiles', 'USGS 3DEP 10 m DEM, resampled by the Elevation ImageServer from 1 m lidar', 'Public domain', DATE_DEM, 'scripts/qgis/fetch_county_dem.py'],
   ['Power lines and substations', 'OpenStreetMap power=line, minor_line, cable, substation, and plant (same extract, read with GDAL; plants loaded for context only)', 'ODbL', DATE_OSM, 'etl/11_power.py'],
   ['Transmission check (not mapped)', 'HIFLD Electric Power Transmission Lines (public ArcGIS feature service), used only to check OSM completeness', 'None stated on the layer; U.S. government open data (HIFLD Open)', DATE_HIFLD, 'scripts/hifld_check.py'],
   ['Water', 'USGS NHD (HUC8 GeoPackages, analysis) + OpenStreetMap natural=water (basemap park lakes)', 'Public domain / ODbL', `NHD: ${DATE_NHD}. OSM: ${DATE_OSM}`, 'etl/06_hydro.py'],

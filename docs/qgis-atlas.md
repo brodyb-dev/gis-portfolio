@@ -1,4 +1,4 @@
-# QGIS atlas map book: "Substations in the Floodplain"
+# QGIS atlas map book: "Substations and FEMA Flood Zones"
 
 A print map book of the 33 electric substations in St. Louis City and County that touch a FEMA
 flood zone: 15 in the 100-year floodplain, 9 more in the 500-year floodplain only, and 9 behind a
@@ -12,7 +12,7 @@ feature of a coverage layer. ArcGIS Pro calls the same thing a **Map Series**.
 ## What the book shows
 | Pages | Content |
 |---|---|
-| 1 | Cover: a map of north St. Louis County (hillshade, flood zones, 138/345 kV lines, numbered sites) and three headline numbers, each an `aggregate()` expression on the coverage layer, never typed |
+| 1 | Cover: a map of north St. Louis County (hillshade, flood zones, 138/345 kV lines, numbered sites) with a small legend, and three headline numbers, each an `aggregate()` expression on the coverage layer, never typed |
 | 2 | Index: 1:250,000 map with every sheet's footprint and a numbered disc per site, plus a QGIS attribute-table item listing the sheets (map number cell in the section color) |
 | 3-35 | One sheet per substation, ordered by severity (floodway, 100-yr, 500-yr, levee), then north to south |
 | 36 | Notes and sources: method, sources with dates and licenses, limitations |
@@ -28,7 +28,7 @@ Each sheet has:
 - Locator inset (1:750,000) with the main-map extent, title block with a zone chip, a fact block
   (zone, share of the yard in the zone, OSM voltage and operator tags, 100-yr road access, nearest
   dry road and levee, ground elevation), a legend filtered to what the page shows, scale bars in
-  feet and miles, a true-north arrow, credits and "Page x of 36".
+  feet and miles, a true-north arrow, credits ending with the "Prepared by Brody G." line, and "Page x of 36".
 
 ## How it is built
 | File | Role |
@@ -39,7 +39,7 @@ Each sheet has:
 | `scripts/qgis/atlas_layers.py` | Every styled layer (main map, inset, cover, index, profile), in code |
 | `scripts/qgis/build_atlas.py` | Builds the three layouts, saves `scripts/qgis/atlas.qgz` and the sheet template `scripts/qgis/atlas_page.qpt`, exports and merges the PDF, renders the thumbnails, checks the PDF |
 | `scripts/qgis/pdf_shrink.py` | Shrinks the merged PDF: rounds path coordinates to a 0.1 pt grid and re-encodes the hillshade image at 2/3 size (tested by `test_pdf_shrink.py`) |
-| `scripts/qgis/styles/north_arrow.svg` | The north arrow |
+| `scripts/qgis/styles/north_arrow_clean.svg` | The north arrow (the same navy arrow as my other print maps) |
 
 **Profile line rule** (PostGIS): from the substation's interior point S, perpendicular to the
 nearest dry edge of its flood component (all zone classes merged, holes filled, the clipped river

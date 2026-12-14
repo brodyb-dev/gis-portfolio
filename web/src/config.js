@@ -34,7 +34,7 @@ export const GRID_QC_MATCHED = { sql: 255, qgis: 255 };
 export const MAPBOOK_READY = true;
 export const MAPBOOK_PDF = `${import.meta.env.BASE_URL}docs/substation-floodplain-atlas.pdf`;
 export const MAPBOOK_PAGES = 36;      // cover + index + 33 maps + notes (docs/atlas-facts.md, Build checks)
-export const MAPBOOK_SIZE_MB = 18.2;  // measured 2026-12-11 (build_atlas.py prints it)
+export const MAPBOOK_SIZE_MB = 18.3;  // measured 2026-12-14 (build_atlas.py prints it)
 
 /** "Open the map book (PDF, 11×17, N MB)" style labels; the size is left out until it is known. */
 export const mapbookSize = () => (MAPBOOK_SIZE_MB ? `, ${MAPBOOK_SIZE_MB} MB` : '');
@@ -44,7 +44,7 @@ export const mapbookSize = () => (MAPBOOK_SIZE_MB ? `, ${MAPBOOK_SIZE_MB} MB` : 
 const atlasThumb = (page, alt) => ({
   file: `${import.meta.env.BASE_URL}img/atlas/page-${String(page).padStart(2, '0')}.png`, page, alt });
 export const MAPBOOK_THUMBS = {
-  cover: atlasThumb(1, 'Map book cover: Substations in the Floodplain'),
+  cover: atlasThumb(1, 'Map book cover: Substations and FEMA Flood Zones'),
   index: atlasThumb(2, 'Map book page 2: index map of all 33 substations'),
   floodway: atlasThumb(3, 'Map book page 3: substation in the Regulatory Floodway, Castle Point'),
   waldron: atlasThumb(11, 'Map book page 11: Waldron Substation, 100-year floodplain, road access cut off'),

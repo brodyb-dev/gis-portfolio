@@ -33,6 +33,7 @@ DEM = REPO / 'data' / 'raw' / 'dem' / 'county_3dep_10m_695360_4250240_752290_431
 # Noto Sans is not installed; Segoe UI is the closest clean sans on this PC and
 # its license allows embedding in a PDF (OS/2 fsType 8, "editable embedding").
 FONT = 'Segoe UI'
+WATER_FONT = 'Georgia'   # water names in Georgia Italic, as on the other print maps
 PT = Qgis.RenderUnit.Points
 MAP_UNITS = Qgis.RenderUnit.MapUnits
 INCH_MM = 25.4
@@ -80,9 +81,9 @@ def color(hex_code, alpha=1.0):
     return c
 
 
-def font(weight='regular', italic=False):
-    """A Segoe UI QFont; weight is 'regular', 'semibold' or 'bold'."""
-    f = QFont(FONT)
+def font(weight='regular', italic=False, family=FONT):
+    """A QFont (Segoe UI unless `family` says otherwise); weight is 'regular', 'semibold' or 'bold'."""
+    f = QFont(family)
     f.setWeight({'regular': QFont.Weight.Normal, 'semibold': QFont.Weight.DemiBold,
                  'bold': QFont.Weight.Bold}[weight])
     f.setItalic(italic)
@@ -90,10 +91,10 @@ def font(weight='regular', italic=False):
 
 
 def text_format(size, hex_code=TEXT, weight='regular', italic=False, halo=None, tracking_pct=0,
-                caps=False):
+                caps=False, family=FONT):
     """A QgsTextFormat in points; `halo` is the white halo width in points (80% white)."""
     fmt = QgsTextFormat()
-    f = font(weight, italic)
+    f = font(weight, italic, family)
     if tracking_pct:   # QGIS stores tracking as absolute spacing (points); % of the size
         f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, size * tracking_pct / 100)
     fmt.setFont(f)
@@ -335,7 +336,8 @@ def water_layer(labelled=True):
     layer = pg_layer('basemap.hydro_context', 'Water')
     layer.setRenderer(single(QgsFillSymbol([fill(WATER, outline=SHORE, outline_pt=0.3)])))
     if labelled:
-        s = labels('"name"', text_format(8, WATER_TEXT, italic=True, halo=0.8), Qgis.LabelPlacement.Horizontal, 6)
+        s = labels('"name"', text_format(8, WATER_TEXT, italic=True, halo=0.8, family=WATER_FONT),
+                   Qgis.LabelPlacement.Horizontal, 6)
         # Water interiors push low-priority labels (contour numbers) out onto land.
         s.obstacleSettings().setType(QgsLabelObstacleSettings.ObstacleType.PolygonInterior)
         s.obstacleSettings().setFactor(2.0)
@@ -347,7 +349,7 @@ def river_names_layer(size=10, tracking_pct=15):
     """Only the labels of the Mississippi, Missouri and Meramec (analysis.atlas_river_names)."""
     layer = pg_layer('analysis.atlas_river_names', 'River names')
     layer.setRenderer(single(QgsFillSymbol([fill('#ffffff', 0.0)])))   # labels only
-    fmt = text_format(size, WATER_TEXT, italic=True, halo=0.8, tracking_pct=tracking_pct)
+    fmt = text_format(size, WATER_TEXT, italic=True, halo=0.8, tracking_pct=tracking_pct, family=WATER_FONT)
     s = labels('"name"', fmt, Qgis.LabelPlacement.Horizontal, 7, obstacle=False)
     set_labels(layer, s)
     return layer
@@ -357,7 +359,7 @@ def streams_layer():
     layer = pg_layer('core.hydro_lines', 'Streams')
     layer.setRenderer(single(QgsLineSymbol([line(STREAM, 0.7)])))
     set_labels(layer, labels(
-        '"name"', text_format(8, WATER_TEXT, italic=True, halo=0.8), Qgis.LabelPlacement.Curved, 7,
+        '"name"', text_format(8, WATER_TEXT, italic=True, halo=0.8, family=WATER_FONT), Qgis.LabelPlacement.Curved, 7,
         repeat_in=4, line_flags=Qgis.LabelLinePlacementFlag.OnLine))
     return layer
 
