@@ -1,0 +1,74 @@
+# Caddy: the one public entry point. It serves the built website, forwards /tiles and /api to
+# the services, compresses responses, and gets HTTPS certificates on its own.
+#
+# DOMAIN comes from deploy/.env:
+#   atlas.example.com   a real host name: Caddy gets a free Let's Encrypt certificate
+#   localhost           local test at https://localhost, with Caddy's own (untrusted) certificate
+#   http://localhost    local test over plain HTTP, no certificate at all
+#
+# {$NAME:default} reads an environment variable, with a default after the colon. The compose
+# file only sets DOMAIN; the *_UPSTREAM and SITE_ROOT ones let this same file run outside Docker.
+
+{$DOMAIN:localhost} {
+	# Compress text, JSON and vector tiles: zstd for browsers that take it, gzip otherwise.
+	encode zstd gzip {
+		match {
+			header Content-Type text/*
+			header Content-Type application/json*
+			header Content-Type application/javascript*
+			header Content-Type image/svg+xml*
+			header Content-Type application/vnd.mapbox-vector-tile*
+			header Content-Type application/x-protobuf*
+		}
+	}
+
+	# A few safe defaults for every response.
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Vector tiles. handle_path removes the /tiles prefix, so
+	#   /tiles/core.roads_z/10/255/392.pbf  ->  pg_tileserv /core.roads_z/10/255/392.pbf
+	handle_path /tiles/* {
+		reverse_proxy {$TILES_UPSTREAM:tiles:7800} {
+			# A successful tile gets a long cache time: browsers keep it a day (max-age) and
+			# Cloudflare a week (s-maxage). Tiles only change when a new dump is loaded, and
+			# docs/deploy.md says to purge Cloudflare's cache then. Any other status (an error,
+			# a timeout) passes through unchanged, so a failed tile is never cached for a week.
+			@ok status 200
+			handle_response @ok {
+				header Cache-Control "public, max-age=86400, s-maxage=604800"
+				copy_response_headers {
+					exclude Cache-Control
+				}
+				copy_response
+			}
+		}
+	}
+
+	# The API. handle_path removes the /api prefix, so
+	#   /api/isochrone?lon=..  ->  FastAPI /isochrone?lon=..
+	# The API runs with --root-path /api (deploy/api.Dockerfile), so its docs work at /api/docs.
+	handle_path /api/* {
+		reverse_proxy {$API_UPSTREAM:api:8000}
+	}
+
+	# Everything else is the website (the files from `npm run build` in web/dist).
+	handle {
+		root * {$SITE_ROOT:/srv/site}
+
+		# Build files with a hash in the name (assets/index-3f2a1c.js) never change: cache a year.
+		# Everything else, index.html above all, is checked on each visit, so a new build shows
+		# up at once. ("?" means: only if no Cache-Control was set already.)
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		header ?Cache-Control "no-cache"
+
+		# Deep links like /flood have no file of their own: send index.html and let React Router
+		# show the right page.
+		try_files {path} /index.html
+		file_server
+	}
+}

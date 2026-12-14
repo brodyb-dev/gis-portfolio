@@ -1,0 +1,7 @@
+# Only what the API container needs (deploy/api.Dockerfile). The full list for the ETL and
+# local work is requirements.txt at the repo root; keep these versions the same as there.
+psycopg[binary]==3.3.6
+psycopg-pool==3.3.3
+fastapi==0.162.0
+uvicorn[standard]==0.54.0
+python-dotenv==1.2.4

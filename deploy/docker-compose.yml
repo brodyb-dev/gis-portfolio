@@ -1,0 +1,122 @@
+# Gateway Atlas on one server: database, tile server, API, and Caddy (web server + HTTPS).
+#
+# Run from this folder (deploy/):   docker compose up -d
+# Settings and passwords come from deploy/.env (copy .env.example; git ignores .env).
+# Full walkthrough: docs/deploy.md.
+#
+# Only Caddy is reachable from outside (ports 80 and 443). The other three talk to each other
+# on Compose's private network, by service name (db, tiles, api), and publish no ports.
+#
+# Memory limits fit a 4 GB server: 2 GB + 512 MB + 768 MB + 256 MB = about 3.5 GB, which leaves
+# room for the operating system and Docker itself.
+
+name: gateway-atlas
+
+services:
+  # PostgreSQL 18 + PostGIS 3.6 + pgRouting 4.0.1: the same majors as the machine that made the
+  # dump (PostgreSQL 18.6, PostGIS 3.6.2, pgRouting 4.0.1), so pg_restore loads it directly.
+  db:
+    image: pgrouting/pgrouting:18-3.6-4.0.1
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: stl_gis
+      # Read by db/restore.sh when it creates the two read-only web roles.
+      TILES_DB_PASSWORD: ${TILES_DB_PASSWORD:?set TILES_DB_PASSWORD in deploy/.env}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?set API_DB_PASSWORD in deploy/.env}
+    # Memory settings for a 2 GB container. pgRouting builds each graph in ordinary process
+    # memory, so most of the limit is left free for that rather than given to shared_buffers.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - work_mem=32MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_connections=40
+    # Docker's default 64 MB of shared memory is too small for parallel queries.
+    shm_size: 256mb
+    mem_limit: 2g
+    volumes:
+      # PostgreSQL 18 images keep their data under /var/lib/postgresql (in 18/docker).
+      - pgdata:/var/lib/postgresql
+      # Read-only inputs for db/restore.sh: the dump, the role SQL, and the script itself.
+      - ../data/dumps:/dumps:ro
+      - ../db/serving:/serving:ro
+      - ./db:/restore:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d stl_gis"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Vector tiles. It connects as tiles_reader, whose grants are the list of published layers.
+  # This is the newest dated build on Docker Hub (2025-01-31); the Windows machine runs a
+  # 2025-12-11 snapshot. Same features for this site; see docs/deploy.md.
+  tiles:
+    image: pramsey/pg_tileserv:20250131
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Use a password of letters, digits, - and _ only (see .env.example): it sits in a URL.
+      DATABASE_URL: postgresql://tiles_reader:${TILES_DB_PASSWORD}@db:5432/stl_gis
+    command: ["--config", "/config/pg_tileserv.toml"]
+    volumes:
+      - ./pg_tileserv.toml:/config/pg_tileserv.toml:ro
+    mem_limit: 512m
+
+  # FastAPI: isochrones and summary statistics. Built from api/ by api.Dockerfile.
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+    image: gateway-atlas-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: stl_gis
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?set API_DB_PASSWORD in deploy/.env}
+      # The site calls the API from its own origin, so no cross-origin access is needed.
+      WEB_ORIGINS: ""
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Caddy: serves web/dist, routes /tiles and /api, and handles HTTPS (see Caddyfile).
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    depends_on:
+      - tiles
+      - api
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../web/dist:/srv/site:ro
+      - caddy_data:/data       # certificates; keep this volume or Caddy asks for new ones
+      - caddy_config:/config
+    mem_limit: 256m
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

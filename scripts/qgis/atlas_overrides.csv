@@ -1,0 +1,10 @@
+sub_id,bearing_deg,back_m,fwd_m,reason
+188,50,600,1009,"Reversed after review: the nearest zone edge is across a narrow floodway channel, so the automatic line ran to the far side of the creek valley and A' sat level with the yard. A' now climbs the east valley side."
+198,343,600,1009,"Reversed after review: narrow creek valley; the automatic line ran down-valley and A' sat level with the yard. A' now climbs the valley side to the north."
+185,306,600,1009,"Reversed after review: narrow creek valley; the automatic line ended below the yard. A' now climbs the valley side to the northwest."
+18,192,600,1009,"Reversed after review: the automatic line ran down the Meramec valley floor and ended below the yard. A' now climbs the valley side to the south."
+1,50,600,1009,"Turned after review: the plant terrace sits between the Meramec and Mississippi rivers and the automatic line ran out across the Mississippi. A' now climbs the bluff along Finestown Road."
+29,,,,"Reviewed, automatic line kept: it crosses the Earth City Levee to the Missouri River, so the profile shows the flat bottomland the levee protects."
+141,,,1600,"Lengthened after QC review: the automatic A' (1,436 m) landed in a 100-year creek zone. At 1,600 m it ends on dry ground (first dry point at 1,520 m, checked against all NFHL classes and inside the study area)."
+41,,,1820,"Lengthened after QC review: the automatic A' (1,396 m) landed in a 500-year patch. At 1,820 m it ends on dry ground (first dry point at 1,740 m, checked against all NFHL classes and inside the study area)."
+28,,,,"Reviewed, automatic line kept: in the Earth City levee district no dry ground lies within 2,600 m on this bearing, so A' ends in the levee-protected zone. The notes page says so."

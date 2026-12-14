@@ -1,0 +1,27 @@
+# pg_tileserv settings for the server (deploy/docker-compose.yml mounts this file).
+# The local-machine version is serving/pg_tileserv.toml; the differences are noted below.
+# DATABASE_URL (the tiles_reader role) comes from the compose file, so no credentials live here.
+# What gets published is controlled by tiles_reader's grants in db/serving/01_web_roles.sql.
+
+# Listen on every interface inside the container; only Caddy can reach it (no published port).
+HttpHost = "0.0.0.0"
+HttpPort = 7800
+
+# The site and its tiles share one origin (Caddy), so browsers don't need CORS for them.
+# "*" keeps any other use of the public, read-only tiles simple, and means Cloudflare never
+# caches a tile with one site's CORS header and serves it to another.
+CORSOrigins = ["*"]
+
+# Cancel a tile that takes longer than this (seconds).
+DbTimeout = 10
+# A 4 GB server: keep the pool small (the database allows 40 connections in total).
+DbPoolMaxConns = 6
+
+# pg_tileserv's own browser cache time. Caddy replaces it on successful tiles with a longer
+# Cache-Control so Cloudflare keeps them (deploy/Caddyfile).
+CacheTTL = 600
+
+# Same as local.
+MaxFeaturesPerTile = 50000
+DefaultMinZoom = 8
+DefaultMaxZoom = 18

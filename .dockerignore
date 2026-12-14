@@ -1,0 +1,15 @@
+# What `docker compose build` must NOT send to Docker from the repo root (the API image's build
+# context). Above all: secrets and the large data folders.
+.env
+.env.*
+**/.env
+data/
+logs/
+.venv/
+venv/
+web/
+etl/
+docs/
+**/__pycache__/
+*.pyc
+.git/

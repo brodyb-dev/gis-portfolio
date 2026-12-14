@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Charting north arrow for the atlas map book: a split arrowhead (one half filled) under an "N".
+     Colors match the atlas ink (#2a2622). The layout sets it to true north. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="64" viewBox="0 0 40 64">
+  <text x="20" y="17" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700"
+        text-anchor="middle" fill="#2a2622">N</text>
+  <polygon points="20,21 31,62 20,54" fill="#ffffff" stroke="#2a2622" stroke-width="1.6" stroke-linejoin="round"/>
+  <polygon points="20,21 9,62 20,54" fill="#2a2622" stroke="#2a2622" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>
