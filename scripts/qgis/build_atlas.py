@@ -59,14 +59,17 @@ SCRATCH = Path(os.environ.get('TEMP', REPO / 'logs')) / 'atlas-build'
 
 PAGE_W, PAGE_H = 17.0, 11.0      # inches, Tabloid landscape
 DPI = 150                        # atlas pages; only affects raster content (the hillshade: 10 m cells)
-OVERVIEW_DPI = 100               # cover and index: at 1:60,000 and smaller the hillshade is texture
-MAX_PDF_MB = 20  # an 11x17 map book with vector maps; 18.3 MB measured 2026-12-11
+OVERVIEW_DPI = 100               # cover and index: at these small scales the hillshade is texture
+MAX_PDF_MB = 20  # an 11x17 map book with vector maps; 19.4 MB measured 2026-12-14 (whole-county cover)
 THUMB_WIDTH = 1600               # px; gallery images (the site scales them down)
 SITE_URL = 'github.com/brodyb-dev/gis-portfolio'
 CRS = QgsCoordinateReferenceSystem('EPSG:26996')   # NAD83 / Missouri East: < 0.2 deg grid convergence
 IN = Qgis.LayoutUnit.Inches
-COVER_SCALE = 60000
-COVER_FOCUS = (-90.255, 38.805)  # lon/lat that sits in the middle of the map area right of the title panel
+# The cover shows all of St. Louis City and County (54 x 56 km) and all 33 numbered discs in the
+# 11.2 x 11 in of map right of the title panel. The county is lifted a little so its south tip
+# clears the credit strip in the lower right.
+COVER_SCALE = 225000
+COVER_LIFT_IN = 0.25
 INDEX_SCALE = 250000
 INSET_SCALE = 750000
 
@@ -179,11 +182,6 @@ def exact_count(layer):
     """Feature count by iterating. PostGIS layers use estimated metadata, so featureCount() can be a
     stale table-statistics estimate right after atlas_data.py rebuilds the coverage table."""
     return sum(1 for _ in layer.getFeatures())
-
-
-def lonlat_to_crs(lon, lat):
-    tr = QgsCoordinateTransform(QgsCoordinateReferenceSystem('EPSG:4326'), CRS, QgsProject.instance())
-    return tr.transform(QgsPointXY(lon, lat))
 
 
 def centre_map(m, centre, scale):
@@ -559,13 +557,16 @@ def cover_legend(layout, hero, cover_layers, box):
     layout.addLayoutItem(legend)
     place(legend, *box)
     # The numbered discs: one hand-made row (the displacement renderer's own legend lists the classes).
+    # One disc per class, in the dark tone of the flood zone it sits in (100-yr, 500-yr, behind a levee).
     x, y, w, h = box
-    disc = QgsLayoutItemShape(layout)
-    disc.setShapeType(QgsLayoutItemShape.Shape.Ellipse)
-    disc.setSymbol(QgsFillSymbol([L.fill(L.FLOOD_DARK['100-yr'], outline='#ffffff', outline_pt=0.6)]))
-    layout.addLayoutItem(disc)
-    place(disc, x + 0.07, y + h - 0.17, 0.16, 0.16)
-    add_label(layout, 'Substation, numbered by map sheet', (x + 0.40, y + h - 0.175, w - 0.4, 0.17),
+    for i, zone in enumerate(('100-yr', '500-yr', 'levee')):
+        disc = QgsLayoutItemShape(layout)
+        disc.setShapeType(QgsLayoutItemShape.Shape.Ellipse)
+        disc.setSymbol(QgsFillSymbol([L.fill(L.FLOOD_DARK[zone], outline='#ffffff', outline_pt=0.6)]))
+        layout.addLayoutItem(disc)
+        place(disc, x + 0.07 + i * 0.15, y + h - 0.155, 0.13, 0.13)
+    # Two short lines, so the caption stays in the first column (the second can run this low).
+    add_label(layout, 'Numbered substation,\ncolored by zone', (x + 0.52, y + h - 0.245, 1.2, 0.31),
               L.text_format(7.5, L.TEXT), valign=Qt.AlignmentFlag.AlignVCenter)
     return legend
 
@@ -579,10 +580,11 @@ def build_cover_index_layout(project, coverage, cover_layers, index_layers, fact
     # --- Page 1: full-bleed hero map, white title panel on the left third.
     hero = add_map(layout, (0, 0, PAGE_W, PAGE_H), cover_layers, 'cover map')
     hero.setFrameEnabled(False)
-    focus = lonlat_to_crs(*COVER_FOCUS)
+    county = county_centre(next(lyr for lyr in cover_layers if lyr.name() == 'City/county line'))
     panel_w = 5.8
-    shift_m = ((panel_w + PAGE_W) / 2 - PAGE_W / 2) * 0.0254 * COVER_SCALE   # focus sits right of the panel
-    centre_map(hero, QgsPointXY(focus.x() - shift_m, focus.y()), COVER_SCALE)
+    in_to_m = 0.0254 * COVER_SCALE   # ground metres per page inch
+    shift_x = ((panel_w + PAGE_W) / 2 - PAGE_W / 2) * in_to_m   # county sits in the middle of the map area
+    centre_map(hero, QgsPointXY(county.x() - shift_x, county.y() - COVER_LIFT_IN * in_to_m), COVER_SCALE)
     panel = add_box(layout, (0, 0, panel_w, PAGE_H), '#ffffff', 0.92)
     hero.addLabelBlockingItem(panel)        # river names land on the visible map, not under the panel
     x, w = 0.6, panel_w - 1.0

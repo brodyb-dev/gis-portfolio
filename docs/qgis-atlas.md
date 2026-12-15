@@ -12,7 +12,7 @@ feature of a coverage layer. ArcGIS Pro calls the same thing a **Map Series**.
 ## What the book shows
 | Pages | Content |
 |---|---|
-| 1 | Cover: a map of north St. Louis County (hillshade, flood zones, 138/345 kV lines, numbered sites) with a small legend, and three headline numbers, each an `aggregate()` expression on the coverage layer, never typed |
+| 1 | Cover: a 1:225,000 map of all of St. Louis City and County (hillshade, flood zones, 138/345 kV lines, all 33 numbered sites, river and creek names) with a small legend, and three headline numbers, each an `aggregate()` expression on the coverage layer, never typed |
 | 2 | Index: 1:250,000 map with every sheet's footprint and a numbered disc per site, plus a QGIS attribute-table item listing the sheets (map number cell in the section color) |
 | 3-35 | One sheet per substation, ordered by severity (floodway, 100-yr, 500-yr, levee), then north to south |
 | 36 | Notes and sources: method, sources with dates and licenses, limitations |
@@ -84,9 +84,10 @@ Layouts > "Atlas pages" and the Atlas toolbar to page through the 33 sheets.
 - `python scripts/qgis/test_pdf_shrink.py` tests the coordinate rounding (plain Python, no QGIS).
 
 ## File size
-36 pages, 18.2 MB (18,154,305 bytes), under the 20 MB limit (`MAX_PDF_MB` in `build_atlas.py`), so
-the size check passes. About 16.6 MB is vector drawing, 1.6 MB images, 0.07 MB font subsets. What
-got it down from 44.6 MB:
+36 pages, 19.4 MB (19,350,367 bytes, 2026-12-14), under the 20 MB limit (`MAX_PDF_MB` in
+`build_atlas.py`), so the size check passes. The whole-county cover added 1.05 MB (it was 18.3 MB with
+the north-county cover). Before that, about 16.6 MB was vector drawing, 1.6 MB images, 0.07 MB font
+subsets. What got it down from 44.6 MB:
 - `pdf_shrink` after the merge: QGIS writes about nine decimals per coordinate; rounding the path
   operators to a 0.1 pt grid (a 150 dpi pixel is 0.48 pt) halves the vector content. A pixel diff of
   rendered pages showed changes only in anti-aliasing.
@@ -116,7 +117,10 @@ line). Fixed in this round:
 - **Index**: discs push labels off themselves (the "Mississippi River" label no longer covers disc
   28), nearby discs spread on one ring with no ring outline (19 / 20 / 33).
 - **Cover**: the title panel and a white credit strip block map labels, so river names land on the
-  visible map and the credit no longer sits on linework.
+  visible map and the credit no longer sits on linework. The map shows the whole city and county
+  (it was 1:60,000 on north county, which hid 28 of the 33 discs). Creek names at this scale use
+  their own label settings: only creeks with at least 4.5 km of named channel, sharper letter bends
+  allowed (60 degrees), up to 3 mm past a line's end, and each name once.
 - **Profile ground**: `#d6d2cb` with a dark outline, at least 10 dE00 from every zone band.
 - Credits name Overture buildings; source dates for NHD, Overture and TIGER are in `atlas-facts.md`.
 - Water interiors push contour numbers out; contour labels repeat every 7 in instead of 5.

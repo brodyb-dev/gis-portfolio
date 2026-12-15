@@ -4,7 +4,9 @@
 
 **What I did:** loaded public flood, transit, building and power data into one PostGIS database, wrote the flood, transit and power-grid analyses in SQL, built the web maps, and made a 36-page QGIS map book from the results.
 
-Short on time? Start with the 36-page QGIS map book, [Substations and FEMA Flood Zones (PDF)](web/public/docs/substation-floodplain-atlas.pdf).
+Short on time? Start with the 36-page QGIS map book, [Substations and FEMA Flood Zones (PDF)](web/public/docs/substation-floodplain-atlas.pdf) ([download](https://github.com/brodyb-dev/gis-portfolio/raw/main/web/public/docs/substation-floodplain-atlas.pdf)).
+
+![Map book cover: all 33 substations that touch a FEMA flood zone in St. Louis City and County, numbered and colored by zone](web/public/img/atlas/page-01.png)
 
 ![Map book page 11, Waldron Substation: one sheet with its 1:12,000 map, elevation profile and flood facts](web/public/img/atlas/page-11.png)
 
@@ -21,6 +23,10 @@ Besides the web maps (Power Grid, Flood Exposure, Transit Access, Building Densi
 - **Terrain.** A hillshade and contours from a USGS 3DEP 10 m DEM (resampled by the USGS service from 1 m lidar), built in QGIS ([`docs/qgis-terrain.md`](docs/qgis-terrain.md)).
 
 ## What it shows
+
+![Flood Exposure map of St. Louis City and County zooming to Valley Park, the Roads layer turned off and on, then a click near Forest Park on the Transit Access map that draws 5, 10 and 15-minute walk areas with counts of reachable buildings and stops](docs/img/web-demo.gif)
+
+The web maps running locally: flood layers, then a live walk isochrone from a map click.
 
 - **Transit access is lower than buffers suggest.** A ¼-mile straight-line buffer puts 42.5% of building footprints near a weekday stop; walking real streets reaches 28.9%. About a third (**32%**) of the footprints inside the buffer have no stop within a ¼-mile walk. This counts buildings (garages and sheds included), not people, and any stop with weekday service.
 - 6,680 buildings touch FEMA's 100-year floodplain ([details](docs/analysis-results.md)).

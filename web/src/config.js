@@ -34,7 +34,7 @@ export const GRID_QC_MATCHED = { sql: 255, qgis: 255 };
 export const MAPBOOK_READY = true;
 export const MAPBOOK_PDF = `${import.meta.env.BASE_URL}docs/substation-floodplain-atlas.pdf`;
 export const MAPBOOK_PAGES = 36;      // cover + index + 33 maps + notes (docs/atlas-facts.md, Build checks)
-export const MAPBOOK_SIZE_MB = 18.3;  // measured 2026-12-14 (build_atlas.py prints it)
+export const MAPBOOK_SIZE_MB = 19.4;  // measured 2026-12-14 (build_atlas.py prints it)
 
 /** "Open the map book (PDF, 11×17, N MB)" style labels; the size is left out until it is known. */
 export const mapbookSize = () => (MAPBOOK_SIZE_MB ? `, ${MAPBOOK_SIZE_MB} MB` : '');

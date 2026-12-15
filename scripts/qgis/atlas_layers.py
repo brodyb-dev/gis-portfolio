@@ -364,6 +364,33 @@ def streams_layer():
     return layer
 
 
+COVER_CREEK_MIN_M = 4500   # cover labels only creeks with this much named channel (31 of 59; Mill Creek: 4.9 km)
+
+
+def cover_streams_layer():
+    """Streams for the small-scale cover: the same lines, with the larger creeks named once each.
+
+    At 1:225,000 a creek is a short line that bends sharply. With the 1:12,000 label settings only
+    one creek name fit, and none in north county. So the cover labels allow sharper bends between
+    letters (60 degrees, default 25) and may run 3 mm past the end of a line, and each name is
+    drawn once (a second copy must be 3 in away).
+    """
+    layer = simplify(pg_layer('core.hydro_lines', 'Streams (cover)'))
+    layer.setRenderer(single(QgsLineSymbol([line(STREAM, 0.7)])))
+    text = f'if(sum($length, group_by:="name") >= {COVER_CREEK_MIN_M}, "name", NULL)'
+    s = labels(text, text_format(7.5, WATER_TEXT, italic=True, halo=0.8, family=WATER_FONT),
+               Qgis.LabelPlacement.Curved, 7, line_flags=Qgis.LabelLinePlacementFlag.OnLine)
+    s.maxCurvedCharAngleIn = 60
+    s.maxCurvedCharAngleOut = -60
+    s.lineSettings().setOverrunDistance(3)
+    s.lineSettings().setOverrunDistanceUnit(Qgis.RenderUnit.Millimeters)
+    s.thinningSettings().setAllowDuplicateRemoval(True)
+    s.thinningSettings().setMinimumDistanceToDuplicate(3 * INCH_MM)
+    s.thinningSettings().setMinimumDistanceToDuplicateUnit(Qgis.RenderUnit.Millimeters)
+    set_labels(layer, s)
+    return layer
+
+
 # Roads at 1:12,000 (fill, casing) in points; x 0.7 at 1:24,000.
 ROADS = [  # drawn bottom to top
     ('local', "'local'", '#ffffff', '#dcd6cc', 0.9, 1.5),
@@ -802,11 +829,11 @@ def index_layers():
 
 
 def cover_layers():
-    """Cover hero map (about 1:60,000), bottom to top."""
+    """Cover hero map (1:225,000, the whole city and county), bottom to top."""
     main_roads = pg_layer('core.roads', 'Main roads (cover)', where="road_class IN ('motorway','trunk','primary')")
     main_roads.setRenderer(single(QgsLineSymbol([line('#ffffff', 1.0)])))
     return [hillshade_layer(), outside_mask_layer(), parks_layer(), simple_zones_layer('Flood zones (cover)'),
-            simplify(water_layer(labelled=False)), simplify(streams_layer()), river_names_layer(size=11), main_roads,
+            simplify(water_layer(labelled=False)), cover_streams_layer(), river_names_layer(size=11), main_roads,
             county_line_layer(), levees_layer(labelled=False, scale=0.8),
             power_layer(labelled=False, only_transmission=True),
             numbered_points_layer(0.20, 7, 'Map numbers (cover)')]
